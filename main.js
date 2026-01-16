@@ -1,84 +1,167 @@
-// --- Configuration ---
-// IMPORTANT: You must replace "YOUR_API_KEY" with your actual Google AI API key.
-const API_KEY = "YOUR_API_KEY";
-const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro-latest:generateContent?key=${API_KEY}`;
+const display = document.getElementById("display");
+const history = document.getElementById("history");
+const keys = document.getElementById("keys");
 
-// --- DOM Elements ---
-const promptInput = document.getElementById("prompt");
-const sendButton = document.getElementById("send");
-const resultDiv = document.getElementById("result");
+let expression = "";
+let justEvaluated = false;
 
-// --- Event Listener ---
-sendButton.addEventListener("click", callGeminiAPI);
-promptInput.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault(); // Prevent new line on Enter
-    callGeminiAPI();
+function updateDisplay(value) {
+  display.value = value || "0";
+}
+
+function updateHistory(value) {
+  history.textContent = value || "0";
+}
+
+function resetAll() {
+  expression = "";
+  justEvaluated = false;
+  updateDisplay("0");
+  updateHistory("0");
+}
+
+function appendValue(value) {
+  if (justEvaluated && /[0-9.]/.test(value)) {
+    expression = "";
+  }
+
+  justEvaluated = false;
+
+  if (/[+\-*/]/.test(value)) {
+    if (!expression) {
+      return;
+    }
+    expression = expression.replace(/[+\-*/]+$/, "");
+  }
+
+  if (value === ".") {
+    const parts = expression.split(/[+\-*/]/);
+    const last = parts[parts.length - 1];
+    if (last.includes(".")) {
+      return;
+    }
+  }
+
+  expression += value;
+  updateDisplay(expression);
+}
+
+function sanitizeExpression(value) {
+  return value.replace(/[^0-9.+\-*/()]/g, "");
+}
+
+function evaluateExpression() {
+  if (!expression) {
+    return;
+  }
+
+  const sanitized = sanitizeExpression(expression);
+  if (!sanitized) {
+    return;
+  }
+
+  try {
+    const result = Function(`"use strict"; return (${sanitized})`)();
+    if (Number.isFinite(result)) {
+      updateHistory(expression);
+      expression = String(result);
+      updateDisplay(expression);
+      justEvaluated = true;
+    } else {
+      updateDisplay("Error");
+    }
+  } catch (error) {
+    updateDisplay("Error");
+  }
+}
+
+function toggleSign() {
+  if (!expression) {
+    return;
+  }
+  const match = expression.match(/(-?\d*\.?\d+)(?!.*\d)/);
+  if (!match) {
+    return;
+  }
+  const number = match[0];
+  const toggled = number.startsWith("-") ? number.slice(1) : `-${number}`;
+  expression = expression.slice(0, match.index) + toggled + expression.slice(match.index + number.length);
+  updateDisplay(expression);
+}
+
+function applyPercent() {
+  if (!expression) {
+    return;
+  }
+  const match = expression.match(/(\d*\.?\d+)(?!.*\d)/);
+  if (!match) {
+    return;
+  }
+  const number = match[0];
+  const value = Number(number) / 100;
+  expression = expression.slice(0, match.index) + value + expression.slice(match.index + number.length);
+  updateDisplay(expression);
+}
+
+keys.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) {
+    return;
+  }
+
+  const value = button.dataset.value;
+  const action = button.dataset.action;
+
+  if (action === "clear") {
+    resetAll();
+    return;
+  }
+
+  if (action === "equals") {
+    evaluateExpression();
+    return;
+  }
+
+  if (action === "sign") {
+    toggleSign();
+    return;
+  }
+
+  if (action === "percent") {
+    applyPercent();
+    return;
+  }
+
+  if (value) {
+    appendValue(value);
   }
 });
 
+window.addEventListener("keydown", (event) => {
+  const key = event.key;
 
-/**
- * Calls the Gemini API with the user's prompt and displays the result.
- */
-async function callGeminiAPI() {
-  const prompt = promptInput.value;
-  if (!prompt) {
-    resultDiv.textContent = "Please enter a prompt.";
+  if (key === "Enter" || key === "=") {
+    event.preventDefault();
+    evaluateExpression();
     return;
   }
 
-  // Check if the API key is still the placeholder
-  if (API_KEY === "YOUR_API_KEY") {
-    resultDiv.innerHTML = "<strong>Error:</strong> Please replace 'YOUR_API_KEY' in main.js with your actual Google AI API key.";
+  if (key === "Backspace") {
+    event.preventDefault();
+    expression = expression.slice(0, -1);
+    updateDisplay(expression);
     return;
   }
 
-  // Show loading state
-  resultDiv.textContent = "Generating...";
-  sendButton.disabled = true;
-  promptInput.value = "";
-
-  try {
-    const requestBody = {
-      contents: [{
-        parts: [{
-          text: prompt
-        }]
-      }]
-    };
-
-    const response = await fetch(API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(requestBody),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error ? errorData.error.message : "An unknown API error occurred.");
-    }
-
-    const data = await response.json();
-    
-    // Extract the text from the response
-    const candidate = data.candidates && data.candidates[0];
-    const text = candidate && candidate.content && candidate.content.parts && candidate.content.parts[0] && candidate.content.parts[0].text;
-
-    if (text) {
-      resultDiv.textContent = text;
-    } else {
-      resultDiv.textContent = "Sorry, I couldn't get a response. Please try again.";
-      console.error("Unexpected API response structure:", data);
-    }
-
-  } catch (error) {
-    resultDiv.innerHTML = `<strong>Error:</strong> ${error.message}`;
-    console.error("API Call Error:", error);
-  } finally {
-    // Re-enable the button
-    sendButton.disabled = false;
+  if (key === "Escape") {
+    resetAll();
+    return;
   }
-}
+
+  if (/[0-9]/.test(key) || ["+", "-", "*", "/", "."].includes(key)) {
+    event.preventDefault();
+    appendValue(key);
+  }
+});
+
+resetAll();

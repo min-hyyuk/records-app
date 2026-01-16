@@ -3,18 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gemini 1.5 Pro Interface</title>
-  <link href='/style.css' rel='stylesheet'>
+  <title>Glass Calculator</title>
+  <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <main>
-    <h1>Gemini 1.5 Pro</h1>
-    <div id="result"></div>
-    <div class="input-area">
-      <textarea id="prompt" placeholder="Ask Gemini..."></textarea>
-      <button id="send">Send</button>
-    </div>
+  <main class="app">
+    <header class="app__header">
+      <p class="app__eyebrow">MONA</p>
+      <h1 class="app__title">Glass Calculator</h1>
+      <p class="app__subtitle">빠르게 계산하고 기록하세요.</p>
+    </header>
+
+    <section class="calculator" aria-label="Calculator">
+      <div class="calculator__display">
+        <div class="calculator__history" id="history">0</div>
+        <input
+          class="calculator__input"
+          id="display"
+          type="text"
+          inputmode="decimal"
+          value="0"
+          aria-label="Calculator display"
+          readonly
+        />
+      </div>
+
+      <div class="calculator__keys" id="keys">
+        <button class="key key--ghost" data-action="clear">AC</button>
+        <button class="key key--ghost" data-action="sign">+/-</button>
+        <button class="key key--ghost" data-action="percent">%</button>
+        <button class="key key--accent" data-value="/">÷</button>
+
+        <button class="key" data-value="7">7</button>
+        <button class="key" data-value="8">8</button>
+        <button class="key" data-value="9">9</button>
+        <button class="key key--accent" data-value="*">×</button>
+
+        <button class="key" data-value="4">4</button>
+        <button class="key" data-value="5">5</button>
+        <button class="key" data-value="6">6</button>
+        <button class="key key--accent" data-value="-">−</button>
+
+        <button class="key" data-value="1">1</button>
+        <button class="key" data-value="2">2</button>
+        <button class="key" data-value="3">3</button>
+        <button class="key key--accent" data-value="+">+</button>
+
+        <button class="key key--wide" data-value="0">0</button>
+        <button class="key" data-value=".">.</button>
+        <button class="key key--accent" data-action="equals">=</button>
+      </div>
+    </section>
   </main>
-  <script defer type="text/javascript" src="/main.js"></script>
+
+  <script src="/main.js"></script>
 </body>
 </html>

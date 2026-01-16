@@ -3,12 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hello World</title>
+  <title>Gemini 1.5 Pro Interface</title>
   <link href='/style.css' rel='stylesheet'>
 </head>
 <body>
-  <h1>Hello, world!</h1>
-  <button onclick="console.log('hello');">Press me</button>
+  <main>
+    <h1>Gemini 1.5 Pro</h1>
+    <div id="result"></div>
+    <div class="input-area">
+      <textarea id="prompt" placeholder="Ask Gemini..."></textarea>
+      <button id="send">Send</button>
+    </div>
+  </main>
   <script defer type="text/javascript" src="/main.js"></script>
 </body>
 </html>

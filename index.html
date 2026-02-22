@@ -1,61 +1,868 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Glass Calculator</title>
-  <link rel="stylesheet" href="/style.css" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>보존기간 재책정 시스템</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-light: #dbeafe;
+    --danger: #dc2626;
+    --success: #16a34a;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-400: #9ca3af;
+    --gray-500: #6b7280;
+    --gray-600: #4b5563;
+    --gray-700: #374151;
+    --gray-800: #1f2937;
+    --gray-900: #111827;
+    --radius: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+  }
+
+  body {
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-800);
+    line-height: 1.6;
+  }
+
+  /* Header */
+  .header {
+    background: white;
+    border-bottom: 1px solid var(--gray-200);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow);
+  }
+  .header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--gray-900);
+  }
+  .header h1 span {
+    color: var(--primary);
+  }
+
+  /* Layout */
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--gray-100);
+    padding: 4px;
+    border-radius: var(--radius);
+    margin-bottom: 24px;
+    width: fit-content;
+  }
+  .tab-btn {
+    padding: 10px 24px;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--gray-500);
+    transition: all 0.2s;
+  }
+  .tab-btn:hover { color: var(--gray-700); }
+  .tab-btn.active {
+    background: white;
+    color: var(--primary);
+    box-shadow: var(--shadow);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Card */
+  .card {
+    background: white;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+  .card + .card { margin-top: 20px; }
+  .card-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--gray-800);
+  }
+
+  /* Form */
+  .input-group {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .input-group input[type="text"] {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1px solid var(--gray-300);
+    border-radius: var(--radius);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-group input[type="text"]:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--primary);
+    color: white;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn-success {
+    background: var(--success);
+    color: white;
+  }
+  .btn-success:hover:not(:disabled) { background: #15803d; }
+  .btn-outline {
+    background: white;
+    color: var(--gray-700);
+    border: 1px solid var(--gray-300);
+  }
+  .btn-outline:hover:not(:disabled) {
+    background: var(--gray-50);
+    border-color: var(--gray-400);
+  }
+  .btn-danger {
+    background: var(--danger);
+    color: white;
+  }
+  .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+
+  /* File Upload */
+  .upload-area {
+    border: 2px dashed var(--gray-300);
+    border-radius: var(--radius);
+    padding: 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .upload-area:hover, .upload-area.dragover {
+    border-color: var(--primary);
+    background: var(--primary-light);
+  }
+  .upload-area input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .upload-icon {
+    font-size: 40px;
+    color: var(--gray-400);
+    margin-bottom: 8px;
+  }
+  .upload-text {
+    font-size: 14px;
+    color: var(--gray-500);
+  }
+  .upload-text strong {
+    color: var(--primary);
+  }
+  .file-info {
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: var(--gray-50);
+    border-radius: var(--radius);
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+  .file-info.show { display: flex; }
+  .file-name { color: var(--gray-700); font-weight: 500; }
+  .file-remove {
+    color: var(--danger);
+    cursor: pointer;
+    background: none;
+    border: none;
+    font-size: 14px;
+  }
+
+  /* Bulk actions */
+  .bulk-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  /* Table */
+  .table-wrapper {
+    overflow-x: auto;
+    margin-top: 16px;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  thead {
+    background: var(--gray-50);
+    position: sticky;
+    top: 0;
+  }
+  th {
+    padding: 12px 16px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--gray-600);
+    border-bottom: 2px solid var(--gray-200);
+    white-space: nowrap;
+  }
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--gray-100);
+    color: var(--gray-700);
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--gray-50); }
+  th:first-child, td:first-child {
+    width: 60px;
+    text-align: center;
+  }
+
+  /* Badge */
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+  .badge-green { background: #dcfce7; color: #166534; }
+  .badge-yellow { background: #fef9c3; color: #854d0e; }
+  .badge-red { background: #fee2e2; color: #991b1b; }
+  .badge-gray { background: var(--gray-100); color: var(--gray-600); }
+
+  /* Progress */
+  .progress-bar-wrap {
+    display: none;
+    margin-top: 16px;
+  }
+  .progress-bar-wrap.show { display: block; }
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--gray-500);
+    margin-bottom: 6px;
+  }
+  .progress-bar {
+    height: 8px;
+    background: var(--gray-200);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 99px;
+    transition: width 0.3s;
+    width: 0%;
+  }
+
+  /* Status dot */
+  .status-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .status-dot.processing { background: #f59e0b; animation: pulse 1s infinite; }
+  .status-dot.done { background: var(--success); }
+  .status-dot.error { background: var(--danger); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* Spinner */
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid var(--gray-300);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--gray-400);
+  }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* Toast */
+  .toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .toast {
+    padding: 12px 20px;
+    border-radius: var(--radius);
+    color: white;
+    font-size: 14px;
+    box-shadow: var(--shadow-md);
+    animation: slideIn 0.3s;
+    max-width: 360px;
+  }
+  .toast-success { background: var(--success); }
+  .toast-error { background: var(--danger); }
+  .toast-info { background: var(--primary); }
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .container { padding: 16px; }
+    .input-group { flex-direction: column; }
+    .card { padding: 16px; }
+    .upload-area { padding: 24px; }
+    th, td { padding: 8px 12px; font-size: 13px; }
+  }
+</style>
 </head>
 <body>
-  <main class="app">
-    <header class="app__header">
-      <p class="app__eyebrow">MONA</p>
-      <h1 class="app__title">mona Calculator</h1>
-      <p class="app__subtitle">빠르게 계산하고 기록하세요.</p>
-    </header>
 
-    <section class="calculator" aria-label="Calculator">
-      <div class="calculator__display">
-        <div class="calculator__history" id="history">0</div>
-        <input
-          class="calculator__input"
-          id="display"
-          type="text"
-          inputmode="decimal"
-          value="0"
-          aria-label="Calculator display"
-          readonly
-        />
+<div class="header">
+  <h1><span>AI</span> 보존기간 재책정 시스템</h1>
+</div>
+
+<div class="container">
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="single">단건 입력</button>
+    <button class="tab-btn" data-tab="bulk">대량 입력</button>
+  </div>
+
+  <!-- 단건 입력 -->
+  <div id="tab-single" class="tab-panel active">
+    <div class="card">
+      <div class="card-title">철제목 입력</div>
+      <div class="input-group">
+        <input type="text" id="singleInput" placeholder="철제목을 입력하세요 (예: 인사발령 관련 서류)" />
+        <button class="btn btn-primary" id="singleBtn" onclick="handleSingle()">
+          분류하기
+        </button>
       </div>
+    </div>
 
-      <div class="calculator__keys" id="keys">
-        <button class="key key--ghost" data-action="clear">AC</button>
-        <button class="key key--ghost" data-action="sign">+/-</button>
-        <button class="key key--ghost" data-action="percent">%</button>
-        <button class="key key--accent" data-value="/">÷</button>
-
-        <button class="key" data-value="7">7</button>
-        <button class="key" data-value="8">8</button>
-        <button class="key" data-value="9">9</button>
-        <button class="key key--accent" data-value="*">×</button>
-
-        <button class="key" data-value="4">4</button>
-        <button class="key" data-value="5">5</button>
-        <button class="key" data-value="6">6</button>
-        <button class="key key--accent" data-value="-">−</button>
-
-        <button class="key" data-value="1">1</button>
-        <button class="key" data-value="2">2</button>
-        <button class="key" data-value="3">3</button>
-        <button class="key key--accent" data-value="+">+</button>
-
-        <button class="key key--wide" data-value="0">0</button>
-        <button class="key" data-value=".">.</button>
-        <button class="key key--accent" data-action="equals">=</button>
+    <div class="card" id="singleResultCard" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div class="card-title" style="margin-bottom:0;">분류 결과</div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-success" onclick="downloadExcel('single')">엑셀 다운로드</button>
+          <button class="btn btn-outline" onclick="clearResults('single')">초기화</button>
+        </div>
       </div>
-    </section>
-  </main>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>번호</th>
+              <th>철제목</th>
+              <th>보존기간</th>
+              <th>단위업무</th>
+            </tr>
+          </thead>
+          <tbody id="singleTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 
-  <script src="/main.js"></script>
+  <!-- 대량 입력 -->
+  <div id="tab-bulk" class="tab-panel">
+    <div class="card">
+      <div class="card-title">엑셀 파일 업로드</div>
+      <div class="upload-area" id="uploadArea">
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFileSelect(event)" />
+        <div class="upload-icon">&#128196;</div>
+        <div class="upload-text">
+          <strong>클릭</strong> 또는 파일을 끌어다 놓으세요<br>
+          .xlsx, .xls, .csv 지원
+        </div>
+      </div>
+      <div class="file-info" id="fileInfo">
+        <span class="file-name" id="fileName"></span>
+        <button class="file-remove" onclick="removeFile()">삭제</button>
+      </div>
+      <div class="bulk-actions">
+        <button class="btn btn-primary" id="bulkBtn" onclick="handleBulk()" disabled>
+          전체 분류 시작
+        </button>
+        <button class="btn btn-danger" id="bulkStopBtn" onclick="stopBulk()" style="display:none;">
+          중지
+        </button>
+        <span id="bulkStatus" style="font-size:13px; color:var(--gray-500);"></span>
+      </div>
+      <div class="progress-bar-wrap" id="progressWrap">
+        <div class="progress-info">
+          <span id="progressText">0 / 0 처리 중...</span>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="bulkResultCard" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div class="card-title" style="margin-bottom:0;">
+          분류 결과 (<span id="bulkResultCount">0</span>건)
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-success" onclick="downloadExcel('bulk')">엑셀 다운로드</button>
+          <button class="btn btn-outline" onclick="clearResults('bulk')">초기화</button>
+        </div>
+      </div>
+      <div class="table-wrapper" style="max-height:500px; overflow-y:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>번호</th>
+              <th>철제목</th>
+              <th>보존기간</th>
+              <th>단위업무</th>
+            </tr>
+          </thead>
+          <tbody id="bulkTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- SheetJS CDN for Excel -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+<script>
+// ============================================================
+// Config — Supabase 연동 시 이 부분만 수정
+// ============================================================
+const CONFIG = {
+  OLLAMA_URL: 'http://192.168.31.150:11434/api/generate',
+  MODEL_NAME: 'qwen25-records',
+  // SUPABASE_URL: '',
+  // SUPABASE_KEY: '',
+};
+
+// ============================================================
+// State
+// ============================================================
+let singleResults = [];
+let bulkResults = [];
+let bulkFileData = [];   // 업로드된 철제목 목록
+let bulkAbort = false;
+
+// ============================================================
+// Tab Switching
+// ============================================================
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// Enter key for single input
+document.getElementById('singleInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') handleSingle();
+});
+
+// Drag & drop
+const uploadArea = document.getElementById('uploadArea');
+uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+uploadArea.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadArea.classList.remove('dragover');
+  if (e.dataTransfer.files.length) {
+    document.getElementById('fileInput').files = e.dataTransfer.files;
+    processFile(e.dataTransfer.files[0]);
+  }
+});
+
+// ============================================================
+// Ollama API 호출
+// ============================================================
+async function classifyTitle(title) {
+  const prompt = `다음 철제목의 보존기간과 단위업무를 제시하세요.\n${title}`;
+  const res = await fetch(CONFIG.OLLAMA_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: CONFIG.MODEL_NAME,
+      prompt: prompt,
+      stream: false,
+    }),
+  });
+  if (!res.ok) throw new Error(`API 오류: ${res.status}`);
+  const data = await res.json();
+  return parseResponse(data.response || '');
+}
+
+// 응답 파싱: "보존기간: 10년 / 단위업무: xxx"
+function parseResponse(text) {
+  let period = '-';
+  let task = '-';
+
+  const periodMatch = text.match(/보존기간\s*[:：]\s*([^\s/]+)/);
+  if (periodMatch) period = periodMatch[1].trim();
+
+  const taskMatch = text.match(/단위업무\s*[:：]\s*(.+)/);
+  if (taskMatch) task = taskMatch[1].trim();
+
+  return { period, task };
+}
+
+// ============================================================
+// 단건 입력 처리
+// ============================================================
+async function handleSingle() {
+  const input = document.getElementById('singleInput');
+  const title = input.value.trim();
+  if (!title) { toast('철제목을 입력하세요.', 'error'); return; }
+
+  const btn = document.getElementById('singleBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> 분류 중...';
+
+  try {
+    const result = await classifyTitle(title);
+    singleResults.push({ title, ...result });
+    renderTable('single');
+    input.value = '';
+    toast('분류가 완료되었습니다.', 'success');
+  } catch (e) {
+    toast('API 호출 실패: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '분류하기';
+  }
+}
+
+// ============================================================
+// 엑셀 파일 처리
+// ============================================================
+function handleFileSelect(event) {
+  const file = event.target.files[0];
+  if (file) processFile(file);
+}
+
+function processFile(file) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const workbook = XLSX.read(e.target.result, { type: 'array' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+      // 첫 번째 열에서 철제목 추출 (헤더 행 자동 감지)
+      bulkFileData = [];
+      for (let i = 0; i < rows.length; i++) {
+        const val = rows[i][0];
+        if (val && typeof val === 'string') {
+          const v = val.trim();
+          if (v && v !== '철제목' && v !== '제목') {
+            bulkFileData.push(v);
+          }
+        }
+      }
+
+      if (bulkFileData.length === 0) {
+        toast('철제목 데이터를 찾을 수 없습니다. 첫 번째 열에 철제목을 입력해주세요.', 'error');
+        return;
+      }
+
+      document.getElementById('fileName').textContent = `${file.name} (${bulkFileData.length}건)`;
+      document.getElementById('fileInfo').classList.add('show');
+      document.getElementById('bulkBtn').disabled = false;
+      toast(`${bulkFileData.length}건의 철제목을 읽었습니다.`, 'info');
+    } catch (err) {
+      toast('파일 읽기 실패: ' + err.message, 'error');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function removeFile() {
+  bulkFileData = [];
+  document.getElementById('fileInput').value = '';
+  document.getElementById('fileInfo').classList.remove('show');
+  document.getElementById('bulkBtn').disabled = true;
+}
+
+// ============================================================
+// 대량 처리
+// ============================================================
+async function handleBulk() {
+  if (bulkFileData.length === 0) { toast('파일을 먼저 업로드하세요.', 'error'); return; }
+
+  bulkAbort = false;
+  bulkResults = [];
+  const total = bulkFileData.length;
+
+  // UI 상태 변경
+  document.getElementById('bulkBtn').style.display = 'none';
+  document.getElementById('bulkStopBtn').style.display = 'inline-flex';
+  document.getElementById('progressWrap').classList.add('show');
+  document.getElementById('bulkResultCard').style.display = 'block';
+
+  for (let i = 0; i < total; i++) {
+    if (bulkAbort) break;
+
+    const title = bulkFileData[i];
+    updateProgress(i, total);
+
+    try {
+      const result = await classifyTitle(title);
+      bulkResults.push({ title, ...result, status: 'done' });
+    } catch (e) {
+      bulkResults.push({ title, period: '오류', task: e.message, status: 'error' });
+    }
+
+    renderTable('bulk');
+  }
+
+  updateProgress(bulkResults.length, total);
+
+  // UI 복원
+  document.getElementById('bulkBtn').style.display = 'inline-flex';
+  document.getElementById('bulkStopBtn').style.display = 'none';
+
+  if (bulkAbort) {
+    document.getElementById('bulkStatus').textContent = `중지됨 (${bulkResults.length}/${total}건 처리)`;
+    toast('처리가 중지되었습니다.', 'info');
+  } else {
+    document.getElementById('bulkStatus').textContent = '';
+    toast(`${total}건 분류가 완료되었습니다.`, 'success');
+  }
+}
+
+function stopBulk() {
+  bulkAbort = true;
+}
+
+function updateProgress(current, total) {
+  const pct = total > 0 ? Math.round((current / total) * 100) : 0;
+  document.getElementById('progressText').textContent = `${current} / ${total} 처리 중...`;
+  document.getElementById('progressPercent').textContent = pct + '%';
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('bulkResultCount').textContent = current;
+}
+
+// ============================================================
+// 테이블 렌더링
+// ============================================================
+function renderTable(type) {
+  const data = type === 'single' ? singleResults : bulkResults;
+  const tbody = document.getElementById(type + 'TableBody');
+  const card = document.getElementById(type + 'ResultCard');
+
+  if (data.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+
+  card.style.display = 'block';
+  tbody.innerHTML = data.map((item, i) => {
+    const badgeClass = getBadgeClass(item.period);
+    const statusHtml = item.status === 'error'
+      ? '<span class="status-dot error"></span>'
+      : (item.status === 'done' ? '' : '');
+
+    return `<tr>
+      <td>${i + 1}</td>
+      <td>${statusHtml}${escapeHtml(item.title)}</td>
+      <td><span class="badge ${badgeClass}">${escapeHtml(item.period)}</span></td>
+      <td>${escapeHtml(item.task)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function getBadgeClass(period) {
+  if (period.includes('영구')) return 'badge-red';
+  if (period.includes('30') || period.includes('준영구')) return 'badge-yellow';
+  if (period.includes('10')) return 'badge-blue';
+  if (period.includes('5') || period.includes('3')) return 'badge-green';
+  if (period.includes('1')) return 'badge-gray';
+  return 'badge-gray';
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ============================================================
+// 결과 초기화
+// ============================================================
+function clearResults(type) {
+  if (type === 'single') {
+    singleResults = [];
+  } else {
+    bulkResults = [];
+    document.getElementById('progressWrap').classList.remove('show');
+    document.getElementById('bulkStatus').textContent = '';
+  }
+  renderTable(type);
+}
+
+// ============================================================
+// 엑셀 다운로드
+// ============================================================
+function downloadExcel(type) {
+  const data = type === 'single' ? singleResults : bulkResults;
+  if (data.length === 0) { toast('다운로드할 데이터가 없습니다.', 'error'); return; }
+
+  const rows = [['번호', '철제목', '보존기간', '단위업무']];
+  data.forEach((item, i) => {
+    rows.push([i + 1, item.title, item.period, item.task]);
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+
+  // 열 너비 설정
+  ws['!cols'] = [
+    { wch: 6 },
+    { wch: 40 },
+    { wch: 12 },
+    { wch: 35 },
+  ];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '보존기간재책정');
+
+  const now = new Date();
+  const dateStr = now.getFullYear()
+    + String(now.getMonth() + 1).padStart(2, '0')
+    + String(now.getDate()).padStart(2, '0');
+  XLSX.writeFile(wb, `보존기간재책정_${dateStr}.xlsx`);
+
+  toast('엑셀 파일이 다운로드되었습니다.', 'success');
+}
+
+// ============================================================
+// Supabase 연동 준비 (향후 활성화)
+// ============================================================
+/*
+async function saveToSupabase(record) {
+  const { SUPABASE_URL, SUPABASE_KEY } = CONFIG;
+  await fetch(`${SUPABASE_URL}/rest/v1/records`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': SUPABASE_KEY,
+      'Authorization': `Bearer ${SUPABASE_KEY}`,
+    },
+    body: JSON.stringify({
+      title: record.title,
+      period: record.period,
+      unit_task: record.task,
+      created_at: new Date().toISOString(),
+    }),
+  });
+}
+
+async function loadFromSupabase() {
+  const { SUPABASE_URL, SUPABASE_KEY } = CONFIG;
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/records?order=created_at.desc`, {
+    headers: {
+      'apikey': SUPABASE_KEY,
+      'Authorization': `Bearer ${SUPABASE_KEY}`,
+    },
+  });
+  return await res.json();
+}
+*/
+
+// ============================================================
+// Toast 알림
+// ============================================================
+function toast(message, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = message;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transition = 'opacity 0.3s';
+    setTimeout(() => el.remove(), 300);
+  }, 3000);
+}
+</script>
+
 </body>
 </html>
